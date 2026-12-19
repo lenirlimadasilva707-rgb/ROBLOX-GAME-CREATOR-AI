@@ -1,0 +1,445 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isProjectOwner(projectId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/projects/$(projectId))
+        && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+    }
+
+    // Entity validation blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && isValidOptionalString(data, 'photoURL', 500)
+        && data.role == 'creator'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGameProject(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'genre', 'description', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'genre', 'description', 'status', 'studioPlaceName', 'planSummary', 'thumbnailUrl', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.genre in ['simulator', 'obby', 'tycoon', 'rpg', 'horror', 'shooter', 'other']
+        && data.description is string && data.description.size() <= 2000
+        && data.status in ['draft', 'planning', 'building', 'testing', 'ready']
+        && isValidOptionalString(data, 'studioPlaceName', 120)
+        && isValidOptionalString(data, 'planSummary', 12000)
+        && isValidOptionalString(data, 'thumbnailUrl', 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProjectScript(data, projectId) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerId', 'name', 'className', 'location', 'category', 'code', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'projectId', 'ownerId', 'name', 'className', 'location', 'category', 'description', 'code', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.projectId)
+        && data.projectId == projectId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.className in ['Script', 'LocalScript', 'ModuleScript']
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 200
+        && data.category in ['economy', 'datastore', 'npc', 'pet', 'shop', 'event', 'gamepass', 'leaderstats', 'rarity', 'ui', 'other']
+        && isValidOptionalString(data, 'description', 1000)
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 50000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProjectUiScreen(data, projectId) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerId', 'name', 'uiType', 'luauCode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'projectId', 'ownerId', 'name', 'uiType', 'luauCode', 'instanceSummary', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.projectId)
+        && data.projectId == projectId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.uiType in ['shop', 'inventory', 'menu', 'hud', 'rebirth', 'upgrades', 'progress']
+        && data.luauCode is string && data.luauCode.size() >= 1 && data.luauCode.size() <= 50000
+        && isValidOptionalString(data, 'instanceSummary', 20000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, projectId) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerId', 'role', 'mode', 'content', 'createdAt'])
+        && data.keys().hasOnly(['id', 'projectId', 'ownerId', 'role', 'mode', 'content', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.projectId)
+        && data.projectId == projectId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.role in ['user', 'assistant']
+        && data.mode in ['builder', 'chat', 'teacher', 'visual', 'tester']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 30000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidProjectAsset(data, projectId) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerId', 'kind', 'title', 'createdAt'])
+        && data.keys().hasOnly(['id', 'projectId', 'ownerId', 'kind', 'title', 'prompt', 'content', 'previewUrl', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.projectId)
+        && data.projectId == projectId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.kind in ['thumbnail', 'icon', 'gamepass', 'description', 'update', 'idea', 'visual_report', 'test_report', 'store_audit']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && isValidOptionalString(data, 'prompt', 2000)
+        && isValidOptionalString(data, 'content', 30000)
+        && isValidOptionalString(data, 'previewUrl', 500)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidHistoryEvent(data, projectId) {
+      return data.keys().hasAll(['id', 'projectId', 'ownerId', 'action', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['id', 'projectId', 'ownerId', 'action', 'summary', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.projectId)
+        && data.projectId == projectId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 80
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMcpConnector(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'url', 'authType', 'transport', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'url', 'authType', 'transport', 'allowedTools', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.url is string && data.url.size() >= 8 && data.url.size() <= 500
+        && data.url.matches('^https://.*')
+        && data.authType in ['none', 'bearer', 'api_key', 'oauth']
+        && data.transport in ['streamable-http', 'sse', 'unknown']
+        && (!('allowedTools' in data) || (data.allowedTools is list && data.allowedTools.size() <= 50 && (data.allowedTools.size() == 0 || data.allowedTools[0] is string)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAiMemory(data, userId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'category', 'content', 'enabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'title', 'category', 'content', 'source', 'enabled', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category in ['architecture', 'luau', 'fixes', 'preferences', 'systems', 'visual', 'other']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 2000
+        && isValidOptionalString(data, 'source', 80)
+        && data.enabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAiBenchmarkRun(data, userId) {
+      return data.keys().hasAll(['id', 'ownerId', 'versionTag', 'engine', 'totalTasks', 'passedTasks', 'overallScore', 'totalDurationMs', 'summaryJson', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'versionTag', 'engine', 'totalTasks', 'passedTasks', 'overallScore', 'totalDurationMs', 'summaryJson', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.versionTag is string && data.versionTag.size() >= 1 && data.versionTag.size() <= 60
+        && data.engine in ['proprietary-local', 'cloud-bootstrap']
+        && data.totalTasks is int && data.totalTasks >= 0 && data.totalTasks <= 100
+        && data.passedTasks is int && data.passedTasks >= 0 && data.passedTasks <= 100
+        && data.overallScore is int && data.overallScore >= 0 && data.overallScore <= 100
+        && data.totalDurationMs is int && data.totalDurationMs >= 0 && data.totalDurationMs <= 3600000
+        && data.summaryJson is string && data.summaryJson.size() >= 2 && data.summaryJson.size() <= 20000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAiModelVersion(data, userId) {
+      return data.keys().hasAll(['id', 'ownerId', 'versionTag', 'baseModel', 'trainingMethod', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'versionTag', 'baseModel', 'trainingMethod', 'status', 'benchmarkScore', 'notes', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.versionTag is string && data.versionTag.size() >= 1 && data.versionTag.size() <= 60
+        && data.baseModel is string && data.baseModel.size() >= 1 && data.baseModel.size() <= 120
+        && data.trainingMethod in ['bootstrap', 'lora', 'qlora', 'full_finetune', 'distillation', 'pretraining']
+        && data.status in ['draft', 'evaluated', 'candidate', 'active', 'rejected']
+        && (!('benchmarkScore' in data) || (data.benchmarkScore is int && data.benchmarkScore >= 0 && data.benchmarkScore <= 100))
+        && isValidOptionalString(data, 'notes', 2000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Private User Profiles (PII isolated to owner)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+      allow delete: if false;
+
+      // Private Long-Term AI Memories
+      match /aiMemories/{memoryId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(memoryId) && userId == request.auth.uid;
+        allow list: if isSignedIn() && userId == request.auth.uid && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(memoryId)
+          && userId == request.auth.uid
+          && isValidAiMemory(incoming(), userId)
+          && incoming().id == memoryId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(memoryId)
+          && userId == request.auth.uid
+          && existing().ownerId == request.auth.uid
+          && isValidAiMemory(incoming(), userId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'content', 'source', 'enabled', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(memoryId) && userId == request.auth.uid && existing().ownerId == request.auth.uid;
+      }
+
+      // Immutable Reproducible Benchmark Runs
+      match /aiBenchmarks/{runId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(runId) && userId == request.auth.uid;
+        allow list: if isSignedIn() && userId == request.auth.uid && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(runId)
+          && userId == request.auth.uid
+          && isValidAiBenchmarkRun(incoming(), userId)
+          && incoming().id == runId
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(runId) && userId == request.auth.uid && existing().ownerId == request.auth.uid;
+      }
+
+      // Model Evolution Version Registry
+      match /aiVersions/{versionId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(versionId) && userId == request.auth.uid;
+        allow list: if isSignedIn() && userId == request.auth.uid && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(versionId)
+          && userId == request.auth.uid
+          && isValidAiModelVersion(incoming(), userId)
+          && incoming().id == versionId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(versionId)
+          && userId == request.auth.uid
+          && existing().ownerId == request.auth.uid
+          && isValidAiModelVersion(incoming(), userId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().versionTag == existing().versionTag
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['baseModel', 'trainingMethod', 'status', 'benchmarkScore', 'notes', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(versionId) && userId == request.auth.uid && existing().ownerId == request.auth.uid;
+      }
+    }
+
+    // Saved non-secret Universal MCP Connectors (credentials stay strictly in server memory)
+    match /mcpConnectors/{connectorId} {
+      allow get: if isSignedIn() && isValidId(connectorId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(connectorId)
+        && isValidMcpConnector(incoming())
+        && incoming().id == connectorId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(connectorId)
+        && existing().ownerId == request.auth.uid
+        && isValidMcpConnector(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'url', 'authType', 'transport', 'allowedTools', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(connectorId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Projects
+    match /projects/{projectId} {
+      allow get: if isSignedIn() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(projectId)
+        && isValidGameProject(incoming())
+        && incoming().id == projectId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(projectId)
+        && existing().ownerId == request.auth.uid
+        && isValidGameProject(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'genre', 'description', 'status', 'studioPlaceName', 'planSummary', 'thumbnailUrl', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+
+      // Scripts subcollection
+      match /scripts/{scriptId} {
+        allow get: if isSignedIn() && isValidId(projectId) && isValidId(scriptId) && isProjectOwner(projectId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(projectId)
+          && isValidId(scriptId)
+          && isValidProjectScript(incoming(), projectId)
+          && incoming().id == scriptId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isProjectOwner(projectId);
+        allow update: if isVerified()
+          && isValidId(projectId)
+          && isValidId(scriptId)
+          && isValidProjectScript(incoming(), projectId)
+          && incoming().id == existing().id
+          && incoming().projectId == existing().projectId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'className', 'location', 'category', 'description', 'code', 'updatedAt'])
+          && isProjectOwner(projectId);
+        allow delete: if isVerified() && isValidId(projectId) && isValidId(scriptId) && isProjectOwner(projectId);
+      }
+
+      // UI Screens subcollection
+      match /uiScreens/{uiId} {
+        allow get: if isSignedIn() && isValidId(projectId) && isValidId(uiId) && isProjectOwner(projectId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(projectId)
+          && isValidId(uiId)
+          && isValidProjectUiScreen(incoming(), projectId)
+          && incoming().id == uiId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isProjectOwner(projectId);
+        allow update: if isVerified()
+          && isValidId(projectId)
+          && isValidId(uiId)
+          && isValidProjectUiScreen(incoming(), projectId)
+          && incoming().id == existing().id
+          && incoming().projectId == existing().projectId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'uiType', 'luauCode', 'instanceSummary', 'updatedAt'])
+          && isProjectOwner(projectId);
+        allow delete: if isVerified() && isValidId(projectId) && isValidId(uiId) && isProjectOwner(projectId);
+      }
+
+      // Chat Messages subcollection
+      match /chatMessages/{messageId} {
+        allow get: if isSignedIn() && isValidId(projectId) && isValidId(messageId) && isProjectOwner(projectId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(projectId)
+          && isValidId(messageId)
+          && isValidChatMessage(incoming(), projectId)
+          && incoming().id == messageId
+          && incoming().createdAt == request.time
+          && isProjectOwner(projectId);
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(projectId) && isValidId(messageId) && isProjectOwner(projectId);
+      }
+
+      // Assets & Reports subcollection
+      match /assets/{assetId} {
+        allow get: if isSignedIn() && isValidId(projectId) && isValidId(assetId) && isProjectOwner(projectId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(projectId)
+          && isValidId(assetId)
+          && isValidProjectAsset(incoming(), projectId)
+          && incoming().id == assetId
+          && incoming().createdAt == request.time
+          && isProjectOwner(projectId);
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(projectId) && isValidId(assetId) && isProjectOwner(projectId);
+      }
+
+      // History Timeline subcollection
+      match /history/{eventId} {
+        allow get: if isSignedIn() && isValidId(projectId) && isValidId(eventId) && isProjectOwner(projectId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(projectId)
+          && isValidId(eventId)
+          && isValidHistoryEvent(incoming(), projectId)
+          && incoming().id == eventId
+          && incoming().createdAt == request.time
+          && isProjectOwner(projectId);
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(projectId) && isValidId(eventId) && isProjectOwner(projectId);
+      }
+    }
+  }
+}

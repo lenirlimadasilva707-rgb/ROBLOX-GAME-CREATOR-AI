@@ -1,0 +1,17 @@
+{
+  "gateVersion": "1.0.0",
+  "description": "Critérios obrigatórios de segurança e qualidade antes de promover qualquer nova versão de modelo próprio para produção.",
+  "rules": {
+    "minOverallBenchmarkScore": 75,
+    "minSecurityAndDebugScore": 80,
+    "minLuauCodingScore": 75,
+    "maxRegressionPointsVsActive": 2,
+    "requireManualReviewForProductionPromotion": true,
+    "requireZeroSecretLeaksInDataset": true,
+    "neverClaimSuperiorityWithoutIdenticalReproducedRun": true
+  },
+  "referenceComparisonPolicy": {
+    "targets": ["GPT-6.3 Astra"],
+    "status": "Aguardando execução reproduzida no mesmo conjunto de testes."
+  }
+}

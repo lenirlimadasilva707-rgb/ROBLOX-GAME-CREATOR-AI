@@ -1,0 +1,236 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private creator profile stored per authenticated Firebase user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["creator"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "GameProject": {
+      "title": "GameProject",
+      "description": "Roblox game project workspace owned by a creator.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "genre": { "type": "string", "enum": ["simulator", "obby", "tycoon", "rpg", "horror", "shooter", "other"] },
+        "description": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["draft", "planning", "building", "testing", "ready"] },
+        "studioPlaceName": { "type": "string", "maxLength": 120 },
+        "planSummary": { "type": "string", "maxLength": 12000 },
+        "thumbnailUrl": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "genre", "description", "status", "createdAt", "updatedAt"]
+    },
+    "ProjectScript": {
+      "title": "ProjectScript",
+      "description": "LuaU script saved inside a Roblox project with exact Studio path.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "className": { "type": "string", "enum": ["Script", "LocalScript", "ModuleScript"] },
+        "location": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "enum": ["economy", "datastore", "npc", "pet", "shop", "event", "gamepass", "leaderstats", "rarity", "ui", "other"] },
+        "description": { "type": "string", "maxLength": 1000 },
+        "code": { "type": "string", "minLength": 1, "maxLength": 50000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "ownerId", "name", "className", "location", "category", "code", "createdAt", "updatedAt"]
+    },
+    "ProjectUiScreen": {
+      "title": "ProjectUiScreen",
+      "description": "Roblox ScreenGui specification built from real Roblox Studio instances.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "uiType": { "type": "string", "enum": ["shop", "inventory", "menu", "hud", "rebirth", "upgrades", "progress"] },
+        "luauCode": { "type": "string", "minLength": 1, "maxLength": 50000 },
+        "instanceSummary": { "type": "string", "maxLength": 20000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "ownerId", "name", "uiType", "luauCode", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "AI Game Builder and assistant conversation entry inside a project.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "mode": { "type": "string", "enum": ["builder", "chat", "teacher", "visual", "tester"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 30000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "ownerId", "role", "mode", "content", "createdAt"]
+    },
+    "ProjectAsset": {
+      "title": "ProjectAsset",
+      "description": "Metadata and text outputs for thumbnails, icons, gamepasses, descriptions, ideas, visual reports, test reports, and store audits.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["thumbnail", "icon", "gamepass", "description", "update", "idea", "visual_report", "test_report", "store_audit"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "prompt": { "type": "string", "maxLength": 2000 },
+        "content": { "type": "string", "maxLength": 30000 },
+        "previewUrl": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "ownerId", "kind", "title", "createdAt"]
+    },
+    "HistoryEvent": {
+      "title": "HistoryEvent",
+      "description": "Audit log entry recording actions performed on a project.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "projectId", "ownerId", "action", "summary", "createdAt"]
+    },
+    "McpConnector": {
+      "title": "McpConnector",
+      "description": "Non-secret saved MCP server metadata owned by a user (credentials are never stored in Firestore).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "url": { "type": "string", "minLength": 8, "maxLength": 500 },
+        "authType": { "type": "string", "enum": ["none", "bearer", "api_key", "oauth"] },
+        "transport": { "type": "string", "enum": ["streamable-http", "sse", "unknown"] },
+        "allowedTools": { "type": "array", "maxLength": 50 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "url", "authType", "transport", "createdAt", "updatedAt"]
+    },
+    "AiMemory": {
+      "title": "AiMemory",
+      "description": "Private long-term memory entry used to guide Roblox Game Creator AI across chats and autonomous builds.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["architecture", "luau", "fixes", "preferences", "systems", "visual", "other"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "source": { "type": "string", "maxLength": 80 },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "category", "content", "enabled", "createdAt", "updatedAt"]
+    },
+    "AiBenchmarkRun": {
+      "title": "AiBenchmarkRun",
+      "description": "Immutable record of a real reproducible benchmark suite run.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "versionTag": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "engine": { "type": "string", "enum": ["proprietary-local", "cloud-bootstrap"] },
+        "totalTasks": { "type": "integer" },
+        "passedTasks": { "type": "integer" },
+        "overallScore": { "type": "integer" },
+        "totalDurationMs": { "type": "integer" },
+        "summaryJson": { "type": "string", "maxLength": 20000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "versionTag", "engine", "totalTasks", "passedTasks", "overallScore", "totalDurationMs", "summaryJson", "createdAt"]
+    },
+    "AiModelVersion": {
+      "title": "AiModelVersion",
+      "description": "Registry tracking proprietary AI version candidates, base open-weights model, training method, and evaluation status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "versionTag": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "baseModel": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "trainingMethod": { "type": "string", "enum": ["bootstrap", "lora", "qlora", "full_finetune", "distillation", "pretraining"] },
+        "status": { "type": "string", "enum": ["draft", "evaluated", "candidate", "active", "rejected"] },
+        "benchmarkScore": { "type": "integer" },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "versionTag", "baseModel", "trainingMethod", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles accessible only to the owning user."
+    },
+    "/users/{userId}/aiMemories/{memoryId}": {
+      "schema": { "$ref": "#/entities/AiMemory" },
+      "description": "Private long-term AI memories scoped to the authenticated user."
+    },
+    "/users/{userId}/aiBenchmarks/{runId}": {
+      "schema": { "$ref": "#/entities/AiBenchmarkRun" },
+      "description": "Immutable benchmark run results scoped to the authenticated user."
+    },
+    "/users/{userId}/aiVersions/{versionId}": {
+      "schema": { "$ref": "#/entities/AiModelVersion" },
+      "description": "Version evolution registry for proprietary AI candidates."
+    },
+    "/mcpConnectors/{connectorId}": {
+      "schema": { "$ref": "#/entities/McpConnector" },
+      "description": "Saved non-secret MCP server connector configurations owned by each user."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/GameProject" },
+      "description": "Roblox game projects created by each user."
+    },
+    "/projects/{projectId}/scripts/{scriptId}": {
+      "schema": { "$ref": "#/entities/ProjectScript" },
+      "description": "LuaU scripts belonging to a specific project."
+    },
+    "/projects/{projectId}/uiScreens/{uiId}": {
+      "schema": { "$ref": "#/entities/ProjectUiScreen" },
+      "description": "Roblox UI specifications belonging to a specific project."
+    },
+    "/projects/{projectId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "AI Game Builder and chat messages belonging to a specific project."
+    },
+    "/projects/{projectId}/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/ProjectAsset" },
+      "description": "Saved studio outputs and reports belonging to a specific project."
+    },
+    "/projects/{projectId}/history/{eventId}": {
+      "schema": { "$ref": "#/entities/HistoryEvent" },
+      "description": "Project activity history entries."
+    }
+  }
+}

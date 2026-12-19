@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.RobloxGameCreatorAI" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/studio_blue</item>
+        <item name="colorPrimaryDark">@color/studio_blue_dark</item>
+        <item name="colorAccent">@color/studio_blue</item>
+        <item name="android:windowBackground">@color/studio_canvas</item>
+        <item name="android:statusBarColor">@color/white</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

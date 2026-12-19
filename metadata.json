@@ -1,0 +1,6 @@
+{
+  "name": "Roblox Game Creator AI",
+  "description": "Sua ideia. Seu jogo. Nossa inteligência. Plataforma profissional com IA para planejar jogos Roblox, gerar scripts LuaU, construir interfaces, criar thumbnails e conectar ao Roblox Studio via MCP.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

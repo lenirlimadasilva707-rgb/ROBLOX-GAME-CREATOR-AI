@@ -1,0 +1,28 @@
+{
+  "name": "rgcai-luau-lora-v1",
+  "purpose": "Template de configuração para fine-tuning LoRA externo especializado em Roblox, Luau, arquitetura Explorer e agentes MCP.",
+  "requiresExternalGpu": true,
+  "recommendedHardware": "1x A100 80GB ou 2x L40S 48GB (mínimo 24GB VRAM para QLoRA 4-bit em modelos 7B-14B)",
+  "baseModelFamily": "open-weights-coder (escolha um modelo de código aberto licenciado para seu uso, ex.: Apache-2.0 / MIT)",
+  "quantization": "4bit-nf4 (QLoRA) ou bf16 (LoRA completo)",
+  "lora": {
+    "r": 32,
+    "lora_alpha": 64,
+    "lora_dropout": 0.05,
+    "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+  },
+  "training": {
+    "dataset_path": "./data/authorized_roblox_luau.jsonl",
+    "max_seq_length": 8192,
+    "per_device_train_batch_size": 2,
+    "gradient_accumulation_steps": 8,
+    "learning_rate": 0.00015,
+    "lr_scheduler_type": "cosine",
+    "warmup_ratio": 0.05,
+    "num_train_epochs": 3,
+    "bf16": true,
+    "gradient_checkpointing": true
+  },
+  "evaluationBeforeDeploy": "./eval_gate.json",
+  "freePlatformGuarantee": true
+}
